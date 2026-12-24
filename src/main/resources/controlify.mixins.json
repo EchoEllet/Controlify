@@ -62,6 +62,7 @@
     "feature.screenkeyboard.ChatComponentMixin",
     "feature.screenkeyboard.ChatScreenMixin",
     "feature.screenkeyboard.CommandSuggestionsMixin",
+    "feature.screenkeyboard.AbstractWidgetMixin",
     "feature.screenop.ContainerEventHandlerMixin",
     "feature.screenop.MinecraftMixin",
     "feature.screenop.ScreenAccessor",

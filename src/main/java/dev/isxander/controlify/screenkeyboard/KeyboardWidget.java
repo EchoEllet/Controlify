@@ -158,6 +158,7 @@ public abstract class KeyboardWidget<T extends KeyboardWidget.Key> extends Abstr
 
         @Override
         public boolean overrideControllerButtons(ScreenProcessor<?> screen, ControllerEntity controller) {
+            if (!keyboard.visible) return false;
             if (holdRepeatHelper.shouldAction(ControlifyBindings.GUI_PRESS.on(controller))) {
                 onPress();
                 holdRepeatHelper.onNavigate();
@@ -169,7 +170,7 @@ public abstract class KeyboardWidget<T extends KeyboardWidget.Key> extends Abstr
 
         @Override
         public void onControllerInput(ControllerEntity controller) {
-            if (shortcutPressBind == null) return;
+            if (!keyboard.visible || shortcutPressBind == null) return;
 
             InputBinding shortcutBind = shortcutPressBind.on(controller);
 
@@ -183,6 +184,7 @@ public abstract class KeyboardWidget<T extends KeyboardWidget.Key> extends Abstr
 
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            if (!keyboard.visible) return false;
             if (isMouseOver(mouseX, mouseY)) {
                 onPress();
                 return true;

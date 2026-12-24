@@ -72,6 +72,7 @@ public class BindConsumerScreen extends Screen implements ScreenProcessorProvide
                 // don't call setScreen because will cause background to re-init
                 minecraft.screen = backgroundScreen;
             }
+            return;
         }
 
         if (ticksTillInput > 0) {

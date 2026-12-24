@@ -3,6 +3,7 @@ package dev.isxander.controlify.mixins.feature.screenop;
 import dev.isxander.controlify.screenop.ScreenProcessorFactory;
 import dev.isxander.controlify.screenop.ScreenProcessorProvider;
 import dev.isxander.controlify.screenop.ScreenProcessor;
+import dev.isxander.controlify.screenkeyboard.ScreenKeyboardManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,5 +32,10 @@ public class ScreenMixin implements ScreenProcessorProvider {
     private void onScreenInit(CallbackInfo ci) {
         // cannot use screenProcessor() because it may be overriden by registry
         ScreenProcessorProvider.provide((Screen) (Object) this).onWidgetRebuild();
+    }
+
+    @Inject(method = "removed", at = @At("RETURN"))
+    private void onScreenRemoved(CallbackInfo ci) {
+        ScreenKeyboardManager.onScreenRemoved((Screen) (Object) this);
     }
 }

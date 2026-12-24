@@ -22,7 +22,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.LinkedHashSet;
 import java.util.Optional;
+import java.util.Set;
 
 public class BindController implements Controller<Input> {
     private final Option<Input> option;
@@ -60,6 +62,9 @@ public class BindController implements Controller<Input> {
     public static class BindControllerElement extends ControllerWidget<BindController> implements ComponentProcessor {
         public boolean awaitingControllerInput = false;
         private final Component awaitingText = Component.translatable("controlify.gui.bind_input_awaiting").withStyle(ChatFormatting.ITALIC);
+        private final Component comboAwaitingReleaseText = Component.translatable("controlify.gui.bind_input_combo_release").withStyle(ChatFormatting.ITALIC);
+        private final Set<ResourceLocation> capturedButtons = new LinkedHashSet<>();
+        private boolean capturingCombo;
 
         public BindControllerElement(BindController control, YACLScreen screen, Dimension<Integer> dim) {
             super(control, screen, dim);
@@ -68,7 +73,8 @@ public class BindController implements Controller<Input> {
         @Override
         protected void drawValueText(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
             if (awaitingControllerInput) {
-                graphics.drawString(textRenderer, awaitingText, getDimension().xLimit() - textRenderer.width(awaitingText) - getXPadding(), (int)(getDimension().centerY() - textRenderer.lineHeight / 2f), 0xFFFFFF, true);
+                Component text = capturingCombo ? comboAwaitingReleaseText : awaitingText;
+                graphics.drawString(textRenderer, text, getDimension().xLimit() - textRenderer.width(text) - getXPadding(), (int)(getDimension().centerY() - textRenderer.lineHeight / 2f), 0xFFFFFF, true);
             } else {
                 var bind = control.option().pendingValue();
                 if (EmptyInput.equals(bind)) return;
@@ -103,6 +109,8 @@ public class BindController implements Controller<Input> {
 
         private void openConsumerScreen() {
             awaitingControllerInput = true;
+            capturedButtons.clear();
+            capturingCombo = false;
             Minecraft.getInstance().setScreen(new BindConsumerScreen(this::getPressedBind, control.option(), this, Minecraft.getInstance().screen));
         }
 
@@ -125,8 +133,9 @@ public class BindController implements Controller<Input> {
 
         @Override
         protected int getUnhoveredControlWidth() {
-            if (awaitingControllerInput)
-                return textRenderer.width(awaitingText);
+            if (awaitingControllerInput) {
+                return textRenderer.width(capturingCombo ? comboAwaitingReleaseText : awaitingText);
+            }
 
             Component text = Controlify.instance().inputFontMapper()
                     .getComponentFromBind(control.controller.info().type().namespace(), control.option().pendingValue());
@@ -143,9 +152,32 @@ public class BindController implements Controller<Input> {
             ControllerStateView state = input.stateNow();
             ControllerStateView prevState = input.stateThen();
 
+            Set<ResourceLocation> buttonsDown = new LinkedHashSet<>();
+            for (ResourceLocation button : state.getButtons()) {
+                if (state.isButtonDown(button)) {
+                    buttonsDown.add(button);
+                }
+            }
+
+            if (!capturedButtons.isEmpty()) {
+                capturedButtons.addAll(buttonsDown);
+                if (buttonsDown.isEmpty()) {
+                    capturingCombo = false;
+                    Set<ResourceLocation> completedButtons = new LinkedHashSet<>(capturedButtons);
+                    capturedButtons.clear();
+                    if (completedButtons.size() == 1) {
+                        return Optional.of(new ButtonInput(completedButtons.iterator().next()));
+                    }
+                    return Optional.of(new ButtonComboInput(completedButtons.stream().toList()));
+                }
+                return Optional.empty();
+            }
+
             for (ResourceLocation button : state.getButtons()) {
                 if (state.isButtonDown(button) && !prevState.isButtonDown(button)) {
-                    return Optional.of(new ButtonInput(button));
+                    capturedButtons.addAll(buttonsDown);
+                    capturingCombo = true;
+                    return Optional.empty();
                 }
             }
 
